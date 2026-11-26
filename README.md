@@ -1,157 +1,297 @@
 # Automation Test Skill
 
-**v3.0.0 · AI + Chrome DevTools MCP + Playwright · pnpm · MIT**
+**AI 驱动的通用 Web 自动化测试技能**
 
-A reusable agent skill for testing existing web applications and HTTP APIs. Analyze real code and running behavior, build project-specific E2E/API tests, verify cross-role workflows, report evidence, and optionally fix confirmed defects. No fixed business technology stack, no interactive configuration, and no extra AI commands.
 
-面向已开发完成的 Web 项目和 HTTP API 项目的通用自动化测试技能。一个中文配置文件、一个技能入口、七阶段测试流程；首次按需生成测试工程，后续复用和增量维护。业务自动修复默认关闭。
 
-## 功能 / Features
 
-- AI 全量分析源码、路由、角色、权限、接口、业务流程与覆盖矩阵。
-- Chrome DevTools MCP 真实页面探索、网络采集与功能验证。
-- Playwright E2E + API、多端多角色联动、数据一致性、异常与回归测试。
-- 自动生成独立 TypeScript 测试工程及项目专属用例；仅使用 pnpm 管理测试工程。
-- HTML/JSON 测试报告、失败证据、BUG 定位、未覆盖及阻塞记录。
-- 用户预先授权时才自动修复，修复轮次有上限，并保留首次报告及回归证据。
 
-## 1. 安装 / Install
+基于 AI + Chrome DevTools MCP + Playwright，实现项目全量分析、真实功能探索、自动化测试用例生成、E2E 与 API 混合测试、多端多角色业务联动、问题定位及可选自动修复。
 
-前提：支持 Agent Skills 的编码工具，Node.js 22.20+（当前 Skills CLI 要求），pnpm，Git，以及可用的文件、终端和浏览器权限。全量 Web 探索还需要在 AI 客户端预先配置并启用 Chrome DevTools MCP（[官方仓库](https://github.com/ChromeDevTools/chrome-devtools-mcp)）。Playwright 依赖和浏览器按需安装。Skill 本身不是 MCP 服务，也不会安装或授权 MCP。
+不限制业务项目的开发语言、技术栈、应用端数量及角色数量。
 
-以下 `SuAries/automation-test` 中的 `SuAries` 为发布者实际 GitHub 用户名或组织名；发布者应在公开发布前替换 README 中的占位符。如果仓库改名，同步替换仓库路径。
+**一个配置文件、一个技能入口、完整自动化测试流程。**
 
-从目标业务项目根目录执行（项目级安装）：
+## ✨ 核心功能
 
-```sh
-pnpm dlx skills add SuAries/automation-test --skill automation-test
+- AI 全量项目分析
+- Chrome DevTools MCP 真实页面及接口探索
+- Playwright E2E 自动化测试
+- API 接口自动化测试
+- 多端、多角色业务联动测试
+- 角色权限与数据权限测试
+- 完整业务流程及数据一致性测试
+- 自动生成项目专属测试用例
+- UI 视觉回归及兼容性测试
+- 基础性能及安全测试
+- 自动生成测试报告及 BUG 清单
+- 可选 AI 自动修复
+- 持续自动化回归测试
+
+## 🚀 快速开始
+
+### 1. 安装技能
+
+在需要测试的项目根目录执行：
+
+```
+pnpm dlx skills add SuAries/automation-test
 ```
 
-可选全局安装（一次安装、多个项目复用）：
+如果希望所有项目均可使用，支持全局安装：
 
-```sh
-pnpm dlx skills add SuAries/automation-test --skill automation-test -g
+```
+pnpm dlx skills add SuAries/automation-test -g
 ```
 
-选择需要的客户端，例如 Codex、Cursor、Antigravity 或 Claude Code。Skills CLI 负责适配其支持的安装路径；不保证每个客户端的快捷指令一致。`pnpm dlx skills list` 可查看项目级技能；全局技能使用 `pnpm dlx skills list -g`。根据客户端要求刷新或重新打开工作区。
+### 2. 配置项目
 
-## 2. 获取唯一配置文件 / Configure once per project
+下载配置模板：
 
-配置模板：[TEST-CONFIG.md](skills/automation-test/assets/TEST-CONFIG.md)。每个项目只需将空白模板保存为**业务项目根目录的 `TEST-CONFIG.md`**，提前填写项目地址、角色账号、测试范围及自动修复开关。不需要额外的配置文件、交互式配置命令或环境变量文件。安装 Skill 不会自动把模板复制到项目根目录。
+[**TEST-CONFIG.md**](https://raw.githubusercontent.com/SuAries/automation-test/main/skills/automation-test/assets/TEST-CONFIG.md)
 
-### 安全初始化（macOS / Linux / Git Bash）
+将其保存到需要测试的项目根目录：
 
-在业务项目的 Git 根目录运行以下命令。先将 `SuAries` 换成真实发布者；命令使用本地 Git exclude 保护敏感配置（不改变业务项目的跟踪文件），检测已跟踪配置和已有文件，不覆盖；下载失败不会留下半份配置。不要在发布 Skill 的仓库里填写真实业务账号。
-
-```sh
-(
-  set -eu
-  umask 077
-  cd "$(git rev-parse --show-toplevel)"
-  if git ls-files --error-unmatch -- TEST-CONFIG.md >/dev/null 2>&1; then
-    echo 'TEST-CONFIG.md 已被 Git 跟踪，请先处理敏感信息风险。' >&2
-    exit 1
-  fi
-  if ! git check-ignore --quiet -- TEST-CONFIG.md; then
-    exclude=$(git rev-parse --git-path info/exclude)
-    mkdir -p "$(dirname "$exclude")"
-    printf '\n/TEST-CONFIG.md\n' >> "$exclude"
-  fi
-  git check-ignore --quiet -- TEST-CONFIG.md || {
-    echo '配置未被 Git 忽略，停止。' >&2; exit 1;
-  }
-  if [ -e TEST-CONFIG.md ] || [ -L TEST-CONFIG.md ]; then
-    echo '配置已存在，保留原文件。'; exit 0
-  fi
-  tmp=$(mktemp ./.test-config.XXXXXX)
-  trap 'rm -f "$tmp"' EXIT
-  curl -fL 'https://raw.githubusercontent.com/SuAries/automation-test/main/skills/automation-test/assets/TEST-CONFIG.md' -o "$tmp"
-  ln "$tmp" TEST-CONFIG.md
-  echo '配置已准备好，请先填写 TEST-CONFIG.md，再调用技能。'
-)
+```
+your-project/
+├── TEST-CONFIG.md
+├── src/
+└── ...
 ```
 
-也可手动从已安装 Skill 的 `assets/TEST-CONFIG.md` 复制模板（无需联网）；Windows PowerShell 用户可使用文件管理器复制。在 Git 项目中，先在根目录 `.gitignore` 加入 `/TEST-CONFIG.md`，或配置本地 Git exclude，再检查 `git check-ignore -- TEST-CONFIG.md` 和 `git ls-files -- TEST-CONFIG.md`（后者应无输出），确认安全后填写。非 Git 项目直接复制即可，但必须保持文件本地私有。支持的平台建议限制为仅本人可读写。
+填写配置前，请在项目根目录的 `.gitignore` 中添加：
 
-配置使用中文 Markdown：保留章节、字段名称及表头；角色行可按需增删，多个项目访问地址使用英文分号分隔。无需登录则角色表留空。只填写项目真实配置，密码、Token、API Key 不得上传、打印或提交。默认“全量测试”“是否自动修复：否”“最大修复轮次：3”。
+```
+/TEST-CONFIG.md
+```
 
-## 3. 开始测试 / Run
+确认配置文件未被 Git 跟踪后，再填写真实账号、密码等信息。
 
-在目标项目打开 AI 编码工具，调用唯一技能 `automation-test`：
+配置内容包括：
 
-| 客户端 | 入口 |
-|---|---|
-| Codex | `$automation-test` 或技能选择器 |
-| Cursor / Antigravity / Claude Code | 如客户端提供 `/automation-test` 则使用；否则在技能选择器中选择或用自然语言调用 |
-| 其他支持 Skills 的工具 | 选择已安装的 `automation-test` 技能 |
+- 项目名称及访问地址
+- 角色登录账号及密码
+- 后端 API 地址
+- 测试范围
+- 测试浏览器
+- AI 自动修复开关
+- 数据库配置（可选）
+- AI 服务配置（可选）
+- 第三方服务配置（可选）
+- 特殊业务规则（可选）
 
-通用备用指令：`使用 automation-test 技能测试当前项目。`
+只需要维护这一个中文 Markdown 配置文件。
 
-配置校验通过后直接执行，无需复制长 Prompt 或再次填写配置。配置缺失、错误或环境不安全时报告具体阻塞，不交互式收集或擅自改写。
+无需 JSON、YAML、.env 或额外的配置工具。
 
-七阶段执行流程（全量测试）：
+### 3. 开始测试
 
-1. 启动或复用现有项目服务。
-2. AI 分析真实项目、权限、接口和业务规则。
-3. Chrome DevTools MCP 探索实际页面和接口。
-4. 建立或增量维护 Playwright 测试工程，生成项目专属用例。
-5. 执行真实 E2E/API/联动测试。
-6. 生成统一测试报告、覆盖矩阵、失败证据及 BUG 清单。
-7. 根据配置决定是否自动修复与持续回归。关闭时只定位和建议，不修改业务代码。
+在 AI 编程工具中打开需要测试的项目，调用 `automation-test` 技能。
 
-专项 API、E2E 或回归测试按配置限定范围；回归需要已有用例。普通 pnpm 测试命令只运行已有脚本，不调用 AI 生成用例或修复。首次生成工程后可在 `automation/` 执行 `pnpm exec playwright test`；报告命令以生成的实际配置为准。
+| AI 工具      | 调用方式                  |
+| ------------ | ------------------------- |
+| Codex        | `$automation-test`        |
+| Cursor       | `/automation-test`        |
+| Antigravity  | `/automation-test`        |
+| Claude Code  | `/automation-test`        |
+| 其他 AI 工具 | 选择 automation-test 技能 |
 
-## 项目目录 / Generated layout
+快捷入口取决于客户端版本。如果无法通过快捷指令调用，可以直接输入：
 
-初次使用只需要根目录配置。生成的工程结构以实际项目为准：
+```
+使用 automation-test 技能测试当前项目。
+```
 
-```text
-business-project/
-├── TEST-CONFIG.md          # 唯一人工配置，本地私有
-├── automation/             # 首次运行按需生成
-│   ├── .gitignore
+AI 自动读取根目录下的 TEST-CONFIG.md，并按照配置执行测试。
+
+无需重复输入 Prompt，无需交互式配置。
+
+## 🔄 自动化测试流程
+
+```
+flowchart TD
+    A[读取项目配置] --> B[启动现有项目]
+    B --> C[AI 全量分析项目]
+    C --> D[Chrome DevTools MCP 功能探索]
+    D --> E[生成或更新 Playwright 测试工程]
+    E --> F[执行 E2E 与 API 自动化测试]
+    F --> G[生成统一测试报告]
+    G --> H{是否开启自动修复}
+    H -->|否| I[输出 BUG 清单及修复建议]
+    H -->|是| J[AI 自动修复]
+    J --> K[回归测试]
+    K --> L{是否满足验收标准}
+    L -->|是| M[最终测试报告]
+    L -->|否且未达到修复上限| J
+    L -->|达到上限或存在阻塞| N[输出剩余问题及报告]
+    I --> M
+    N --> M
+```
+
+## 🧪 测试范围
+
+| 测试类型       | 测试内容                             |
+| -------------- | ------------------------------------ |
+| E2E 测试       | 页面、路由、菜单、表单、功能及交互   |
+| API 测试       | 接口参数、响应、契约及业务数据       |
+| 业务流程测试   | 完整业务生命周期及状态流转           |
+| 多端联动测试   | 不同应用端之间的业务协作             |
+| 多角色联动测试 | 不同角色之间的完整业务流程           |
+| 权限测试       | 登录认证、角色权限、数据权限及越权   |
+| 数据一致性测试 | UI、API 及可验证的持久化数据         |
+| 异常测试       | 边界值、异常参数、网络异常及恢复     |
+| 并发测试       | 有限并发、重复提交、幂等性及数据竞争 |
+| UI 测试        | 页面布局、响应式设计及视觉回归       |
+| 兼容性测试     | Chromium、Firefox、WebKit            |
+| 性能测试       | 页面加载及 API 基础性能              |
+| 安全测试       | 基础鉴权及权限安全验证               |
+| 集成测试       | WebSocket、SSE、第三方服务及 AI 服务 |
+| 回归测试       | 已有功能及历史缺陷回归验证           |
+
+根据实际项目自动识别适用的测试内容，不强制要求项目存在多个应用端或多个角色。
+
+## ⚙️ 测试配置
+
+通过 TEST-CONFIG.md 选择测试范围。
+
+| 测试范围 | 说明                         |
+| -------- | ---------------------------- |
+| 全量测试 | 完整七阶段自动化测试流程     |
+| 回归测试 | 复用已有测试用例进行回归测试 |
+| API 测试 | 专项接口自动化测试           |
+| E2E 测试 | 页面、功能及业务联动测试     |
+
+### AI 自动修复
+
+```
+是否自动修复：否
+最大修复轮次：3
+```
+
+| 配置       | 执行行为                                     |
+| ---------- | -------------------------------------------- |
+| 否（默认） | 全面测试、问题定位、修复建议，不修改业务代码 |
+| 是         | 修复已确认的业务缺陷，并持续执行回归测试     |
+
+自动修复默认关闭，必须由用户提前配置授权。
+
+## 📂 测试工程
+
+首次测试时，AI 根据项目实际情况自动创建独立的 Playwright 测试工程。
+
+```
+your-project/
+├── TEST-CONFIG.md
+├── automation/
 │   ├── package.json
 │   ├── pnpm-lock.yaml
 │   ├── playwright.config.ts
 │   ├── tests/
 │   └── reports/
-└── existing source files
+└── ...
 ```
 
-不要求原业务项目使用 TypeScript 或 pnpm，不创建无用空目录，不更改业务依赖以适配测试工程。Skills 更新不会迁移或覆盖根目录用户配置；若未来配置格式有变，应由用户主动迁移。
+- 测试工程与业务代码分离。
+- 统一使用 pnpm 管理测试依赖。
+- 不限制原有业务项目的开发语言。
+- 不强制创建无实际用途的文件或目录。
+- 已有测试工程自动复用及增量维护。
 
-## 安全与能力边界 / Safety and scope
+## 📊 测试报告
 
-- 仅测试本地或明确授权的独立测试环境；不测试生产数据的写入、破坏性操作或未授权外部服务。
-- 自动修复配置是 AI 行为约束，并非操作系统沙箱；客户端权限仍应最小化。
-- 不上传用户配置、认证状态、测试数据、原始 Trace 或报告。原始证据可能含敏感数据，默认本地保存；无法安全采集时报告限制。
-- 无法取得 Chrome DevTools MCP、浏览器、依赖、账号或接口权限时，标记实际阻塞，不伪造测试结果。
-- Playwright 主要覆盖 Web 与 HTTP API；原生 App UI、专业压测或深度安全扫描需额外工具。通过测试不等于零缺陷。
+测试完成后，在 automation/reports/ 中生成测试结果及执行证据。
 
-## 发布与维护 / Publishing
+报告包含：
 
-本仓库采用 [Agent Skills specification](https://agentskills.io/specification) 的标准目录：
+- 测试结果及通过率
+- 功能及接口覆盖矩阵
+- 角色权限测试结果
+- 多端多角色联动测试结果
+- BUG 清单及严重程度
+- 问题复现步骤及源码定位
+- 失败截图、Trace 及必要的网络日志
+- 性能问题及优化建议
+- 未覆盖功能及阻塞项
+- 自动修复及回归测试记录（开启时）
 
-```text
-automation-test/
-├── README.md
-├── LICENSE
-└── skills/
-    └── automation-test/
-        ├── SKILL.md
-        └── assets/
-            └── TEST-CONFIG.md
+所有结果以实际执行为准，不将未执行、未覆盖或阻塞的功能标记为通过。
+
+## ♻️ 持续测试
+
+新增或修改业务功能后，再次调用 automation-test 技能即可。
+
+AI 优先复用已有测试工程，增量更新测试用例，避免重复建设。
+
+测试工程生成完成后，也支持脱离 AI 直接执行：
+
+```
+cd automation
+
+pnpm exec playwright test
 ```
 
-发布者：确认许可证及版权署名，替换 README 中 `SuAries` 占位符，创建名为 `automation-test` 的 GitHub 公开仓库，将本目录内容提交到 `main`。可创建 `v3.0.0` Git Tag 和 GitHub Release。发布前在临时测试项目验证：
+打开 Playwright 可视化测试界面：
 
-```sh
-pnpm dlx skills add SuAries/automation-test --list
-pnpm dlx skills add SuAries/automation-test --skill automation-test
+```
+pnpm exec playwright test --ui
 ```
 
-检查技能发现、模板获取、默认关闭修复、真实运行及报告行为。后续用户可使用 `pnpm dlx skills check`、`pnpm dlx skills update` 管理更新。不要提交任何真实业务配置或测试产物。
+普通 Playwright 测试命令仅执行已有测试用例，不会调用 AI 自动修复业务代码。
 
-[skills.sh 官方 FAQ](https://skills.sh/docs/faq) 说明技能通过 GitHub 托管，排行榜根据真实安装产生的匿名遥测自动收录，不需要单独上传 ZIP。首次安装不保证立即显示。预期页面路径为 `https://skills.sh/SuAries/automation-test/automation-test`，是否实际收录须发布后核实。
+## 📋 环境要求
 
-License: [MIT](LICENSE).
+- 支持 Agent Skills 的 AI 编程工具
+- Node.js（满足 Skills CLI 与 Playwright 的版本要求）
+- pnpm
+- Git（推荐）
+- Chrome DevTools MCP（完整 Web 功能探索需要）
+
+Chrome DevTools MCP 安装及配置：
+
+https://github.com/ChromeDevTools/chrome-devtools-mcp
+
+Playwright 依赖及浏览器由 AI 根据实际项目按需安装。
+
+## 🔒 安全说明
+
+- 仅测试本地环境或明确授权的独立测试环境。
+- 自动修复默认关闭。
+- 不擅自修改用户配置。
+- 不上传测试账号、密码、Token、API Key 及敏感业务数据。
+- 不执行未经授权的生产环境操作。
+- 不擅自提交、推送或发布业务代码。
+- 不通过降低断言标准掩盖真实缺陷。
+
+Playwright 主要适用于 Web 和 HTTP API 测试，原生 App UI、专业压力测试及深度安全扫描需要其他工具补充。
+
+## 📦 更新技能
+
+```
+pnpm dlx skills update
+```
+
+技能更新不会覆盖用户项目根目录中的 TEST-CONFIG.md。
+
+## 🛠️ 技术栈
+
+| 技术                | 用途                         |
+| ------------------- | ---------------------------- |
+| Agent Skills        | AI 技能分发与执行            |
+| AI Agent            | 项目分析、用例生成及可选修复 |
+| Chrome DevTools MCP | 真实页面探索及接口采集       |
+| Playwright          | 自动化测试执行               |
+| TypeScript          | 独立测试工程开发             |
+| pnpm                | 测试依赖管理                 |
+| Markdown            | 用户配置及测试规范           |
+
+## 🤝 Contributing
+
+欢迎提交 Issue、Pull Request、功能建议及问题反馈。
+
+GitHub：https://github.com/SuAries/automation-test
+
+## 📄 License
+
+[MIT License](LICENSE)
+
+**Automation Test Skill — One Config, One Skill, Complete Automated Testing.**
