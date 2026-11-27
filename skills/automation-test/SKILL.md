@@ -84,11 +84,11 @@ metadata:
 1. **Chrome DevTools MCP 页面实时操作测试**：对 `project-inventory.md` 中的**每一个 `INV-UI` 页面**及标记为 `MCP 实时操作` 的 UI 用例，实际调用 MCP（`navigate_page` / `take_snapshot` / `click` / `fill` / `list_console_messages` / `list_network_requests` / `take_screenshot`）逐页点击操作菜单、弹窗、表单校验、筛选/搜索/翻页/排序与详情全子 Tab，检查响应式与零 `NaN`/`undefined`/`Invalid Date`/`[object Object]`/裂图/Console/`pageerror`/静默 `4xx/5xx`，并将逐页实操记录写入 `automation/reports/<run-id>/mcp-ui-audit.md`（仅当客户端无 MCP 时记录原因并由 Playwright 浏览器补全全部页面实操检查）。
 2. **Playwright 浏览器 E2E 与 API 自动化测试**：实际运行 `pnpm exec playwright test` 跑完所有 `.spec.ts`，确保**既有真实浏览器页面操作（`e2e-*.spec.ts`）也有 API/权限矩阵测试（`api-*.spec.ts`）**。
 
-全程严格忠实于用例文档中的前置条件、测试数据、步骤和预期断言；禁止删减步骤、放宽断言或篡改用户用例预期。**所有 UI 写操作必须同步通过接口或列表/详情/只读数据库核对真实持久化结果与数值精度，严禁仅凭前端 Toast 提示判通过**。不同角色/账号使用独立会话或 `BrowserContext`，跨角色业务用同一业务实体 ID 串联，禁止用 Mock 替代真实验收；MCP 与 Playwright 测试数据分别使用带引擎前缀的唯一标识（如 `MCP-<runId>` / `PW-<runId>`）并在结束后尝试清理。证据写入 `automation/reports/<run-id>/`。
+全程严格忠实于用例文档中的前置条件、测试数据、步骤和预期断言；禁止删减步骤、放宽断言或篡改用户用例预期。**所有 UI 写操作必须同步通过接口或列表/详情/只读数据库核对真实持久化结果与数值精度，严禁仅凭前端 Toast 提示判通过**；**反向亦然——所有涉及数据展示的页面必须执行“API 返回 ↔ 页面渲染”双向对账（比对列表条数、金额/克重精度、状态文案、图片与按钮可点状态，禁止出现接口有数据但页面空渲染或字段映射错误），并检查布局横向溢出（`scrollWidth > clientWidth`）与元素遮挡/截断**。不同角色/账号使用独立会话或 `BrowserContext`，跨角色业务用同一业务实体 ID 串联，禁止用 Mock 替代真实验收；MCP 与 Playwright 测试数据分别使用带引擎前缀的唯一标识（如 `MCP-<runId>` / `PW-<runId>`）并在结束后尝试清理。证据写入 `automation/reports/<run-id>/`。
 
 ### 阶段六：生成统一测试报告与评测汇报
 
-在 `automation/reports/<run-id>/` 生成 Playwright 原始 HTML/JSON（可用时）、`mcp-ui-audit.md` 页面实时操作审计、汇总与核销明细及脱敏证据，并基于 [assets/REPORT-TEMPLATE.html](assets/REPORT-TEMPLATE.html) **直接在业务项目根目录生成 `evaluation-report.html` 评测报告**（包含：**指标总览、核心流程、缺陷闭环、模块明细、上线准备**五大板块）。完整关联三层覆盖矩阵（清单项 → 用例 ID → 执行结果）、**单条用例执行核销明细（用例 ID → 来源（AI/用户） → 执行方式（MCP 实时操作 / Playwright 浏览器 E2E / Playwright API） → 脚本或证据位置 → 执行结果 → 失败证据）**及脱敏 BUG 清单；**凡没有对应真实浏览器操作证据的 UI 用例必须标为“未执行”或“阻塞”，严禁标为“通过”**。
+在 `automation/reports/<run-id>/` 生成 Playwright 原始 HTML/JSON（可用时）、`mcp-ui-audit.md` 页面实时操作审计、汇总与核销明细及脱敏证据，并基于 [assets/REPORT-TEMPLATE.html](assets/REPORT-TEMPLATE.html) **直接在业务项目根目录生成 `evaluation-report.html` 评测报告**（包含：**指标总览、核心流程、缺陷闭环、模块明细、上线准备**五大板块）。完整关联三层覆盖矩阵（清单项 → 用例 ID → 执行结果）、**单条用例执行核销明细（用例 ID → 来源（AI/用户） → 执行方式（MCP 实时操作 / Playwright 浏览器 E2E / Playwright API） → 脚本或证据位置 → 执行结果 → 失败证据）**及脱敏 BUG 清单；**API 用例通过仅代表后端契约正常，严禁用 API 通过代替前端 UI 验收，凡缺少 UI 渲染核对或存在展示/布局偏差的前端模块与用例必须标为“失败”“未执行”或“阻塞”，严禁标为“通过”**。
 
 ### 阶段七：AI 分析与可选自动修复
 
