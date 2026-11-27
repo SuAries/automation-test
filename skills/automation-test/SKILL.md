@@ -55,7 +55,7 @@ metadata:
 执行阶段二与阶段四前半步前，先阅读 [references/project-analysis-and-cases.md](references/project-analysis-and-cases.md)；执行阶段四后半步至阶段七前，先阅读 [references/playwright-and-repair.md](references/playwright-and-repair.md)。
 
 - **连续自动推进（禁止中途停顿）**：所有阶段间核对均为 AI 内部自检条件，满足后必须连续自动推进至阶段六（开启自动修复时至阶段七），严禁在分析或生成用例后擅自停下询问“是否继续”（除非配置了 `仅生成用例不执行：是`、缺少有效配置或遇到真实阻塞）。
-- **真实工具执行底线（双引擎协同）**：只要 `仅生成用例不执行` 为 `否` 且非纯 `API 测试`，**阶段三与阶段五必须实际调用 Chrome DevTools MCP 进行真实页面点击、表单操作与网络/控制台诊断（仅在客户端无 MCP 或连接失败时记录原因并降级 Playwright），同时阶段五必须实际运行 `pnpm exec playwright test` 完成 API、权限矩阵、多角色联动与核心回归脚本测试**，禁止仅停留在文档生成阶段。
+- **真实工具执行底线（双引擎均需测页面操作）**：只要 `仅生成用例不执行` 为 `否` 且非纯 `API 测试`，**阶段三与阶段五必须实际调用 Chrome DevTools MCP 逐页点击、填表、操作弹窗/筛选/分页/子 Tab 并做全页脏值与 Console/Network 诊断（仅在客户端无 MCP 或连接失败时记录原因并降级 Playwright 浏览器），同时阶段五必须实际运行 `pnpm exec playwright test` 完成 Playwright 浏览器 E2E 页面操作测试与 API 测试**；严禁只跑 API 脚本交差，**凡缺少真实浏览器操作证据的 UI 用例一律不得标为“通过”**。
 
 ### 阶段一：启动现有项目
 
@@ -76,19 +76,19 @@ metadata:
 本阶段先完成测试用例落盘，再按执行引擎分配并编写 Playwright 测试脚本：
 1. **测试用例落盘（指定目录 `automation/test-cases/`）**：按 `用例来源` 规则处理——`自动生成`（默认）基于 `project-inventory.md` 与探索证据生成全部结构化用例及 `INDEX.md`；`仅使用已有用例` 严禁覆盖/删除/重命名用户原文件（含对话粘贴落盘的 `user-provided-cases.md`），目录为空则阻塞提示，在 `INDEX.md` 生成只读映射索引（`USER-TC-xxx`）；`已有用例+AI补充` 保留用户原文件并追加 `ai-supplement-*.md`。完成 `INDEX.md` 覆盖核对后，若配置了 `仅生成用例不执行：是`，在此交付清单与用例目录后即结束。
    - **用例展开底线（禁止抽样缩水）**：严禁只写少量主流程（Happy Path）敷衍交差。`自动生成`与`已有用例+AI补充`模式下，必须将 `project-inventory.md` 中**每一条适用清单项**按模块拆文件充分展开：每个页面/功能（`INV-UI`）至少覆盖正常交互、列表筛选/搜索/翻页、详情全子 Tab 穿透、表单/边界校验、权限/未登录拦截与异常提示；每个接口（`INV-API`）至少覆盖正常路径、鉴权/越权、异常参数/边界值 3 类用例；每条业务流程（`FLOW`）必须覆盖完整状态流转、终态锁与逆向回滚原子性、账号冻结/401 失效保护、跨角色/跨端联动、上传可读与异步导出轮询、数据一致性与重复提交/幂等，并兼顾零脏值/裂图/Console & Network 静默异常。
-2. **分配执行引擎并搭建 Playwright 脚本**：在 `automation/` 内按需创建或复用 `package.json`、`playwright.config.ts`、`tests/`、`reports/`，用 `pnpm` 安装依赖与浏览器。在 `INDEX.md` 为每条适用用例明确执行方式——**前端页面交互、复杂表单、浮层/弹窗、布局及诊断类用例优先标为 `MCP 实时操作`（不可用时降级 Playwright）**，**API 接口/契约/边界、鉴权越权矩阵、多角色 `BrowserContext` 联动及核心主流程回归标为 `Playwright 脚本`**（或双引擎同时覆盖）并编写对应 `.spec.ts`；确实无法自动化的用例显式标为“阻塞”或“待手工验证”，禁止静默跳过。详见 [references/playwright-and-repair.md](references/playwright-and-repair.md)。
+2. **分配执行引擎并搭建 Playwright 工程（含浏览器 E2E 与 API）**：在 `automation/` 内按需创建或复用 `package.json`、`playwright.config.ts`、`tests/`、`reports/`，用 `pnpm` 安装依赖与浏览器。在 `INDEX.md` 为每条适用用例明确执行方式——**前端页面路由、菜单、弹窗浮层、表单校验、列表筛选/搜索/翻页/排序、详情全子 Tab 穿透、响应式与全页脏值检查标为 `MCP 实时操作`（MCP 不可用时降级 Playwright 浏览器）**；**核心业务流 E2E 页面操作（`e2e-*.spec.ts`，封装 `assertPageHealthy` 零脏值断言）、多端/多角色 `BrowserContext` 页面联动以及全部 API 契约/越权矩阵（`api-*.spec.ts`）标为 `Playwright 脚本`**（或 `MCP+Playwright` 双引擎覆盖）。严禁在非纯 API 模式下只写 API 脚本而不写浏览器 E2E 脚本；确实无法自动化的用例显式标为“阻塞”或“待手工验证”，禁止静默跳过。详见 [references/playwright-and-repair.md](references/playwright-and-repair.md)。
 
-### 阶段五：执行真实自动化测试（MCP 页面实时操作 + Playwright 脚本）
+### 阶段五：执行真实自动化测试（MCP 全页实时操作 + Playwright 浏览器 E2E & API）
 
-先冒烟验证环境，再**100% 跑完指定用例目录中的全部适用用例**，必须同时覆盖两条真实执行链路：
-1. **Chrome DevTools MCP 页面实时操作测试**：按标记为 `MCP 实时操作` 的 UI 用例逐条通过 MCP 真实点击、输入、切换页面/角色、操作弹窗与状态流，实时核对 DOM 表现（零脏值/零裂图）、Console/pageerror 与 Network 请求/响应并留存截图与网络证据（MCP 不可用时降级由 Playwright 浏览器执行）。
-2. **Playwright 自动化脚本测试**：实际执行 `pnpm exec playwright test` 跑完所有 `.spec.ts`（API、权限矩阵、多端多角色联动及核心回归用例）。
+先冒烟验证环境，再**100% 跑完指定用例目录中的全部适用用例**，必须真实执行两条页面+接口链路：
+1. **Chrome DevTools MCP 页面实时操作测试**：对 `project-inventory.md` 中的**每一个 `INV-UI` 页面**及标记为 `MCP 实时操作` 的 UI 用例，实际调用 MCP（`navigate_page` / `take_snapshot` / `click` / `fill` / `list_console_messages` / `list_network_requests` / `take_screenshot`）逐页点击操作菜单、弹窗、表单校验、筛选/搜索/翻页/排序与详情全子 Tab，检查响应式与零 `NaN`/`undefined`/`Invalid Date`/`[object Object]`/裂图/Console/`pageerror`/静默 `4xx/5xx`，并将逐页实操记录写入 `automation/reports/<run-id>/mcp-ui-audit.md`（仅当客户端无 MCP 时记录原因并由 Playwright 浏览器补全全部页面实操检查）。
+2. **Playwright 浏览器 E2E 与 API 自动化测试**：实际运行 `pnpm exec playwright test` 跑完所有 `.spec.ts`，确保**既有真实浏览器页面操作（`e2e-*.spec.ts`）也有 API/权限矩阵测试（`api-*.spec.ts`）**。
 
 全程严格忠实于用例文档中的前置条件、测试数据、步骤和预期断言；禁止删减步骤、放宽断言或篡改用户用例预期。**所有 UI 写操作必须同步通过接口或列表/详情/只读数据库核对真实持久化结果与数值精度，严禁仅凭前端 Toast 提示判通过**。不同角色/账号使用独立会话或 `BrowserContext`，跨角色业务用同一业务实体 ID 串联，禁止用 Mock 替代真实验收；MCP 与 Playwright 测试数据分别使用带引擎前缀的唯一标识（如 `MCP-<runId>` / `PW-<runId>`）并在结束后尝试清理。证据写入 `automation/reports/<run-id>/`。
 
 ### 阶段六：生成统一测试报告与评测汇报
 
-在 `automation/reports/<run-id>/` 生成 Playwright 原始 HTML/JSON（可用时）、汇总与核销明细及脱敏证据，并基于 [assets/REPORT-TEMPLATE.html](assets/REPORT-TEMPLATE.html) **直接在业务项目根目录生成面向评审交付的 `evaluation-report.html` 评测报告**（包含：**指标总览、核心流程、缺陷闭环、模块明细、上线准备**五大板块，同时在 `automation/reports/<run-id>/` 可留存历史备份），完整关联三层覆盖矩阵（清单项 → 用例 ID → 执行结果）、**单条用例执行核销明细（用例 ID → 来源（AI/用户） → 执行方式（MCP 实时操作 / Playwright 脚本） → 脚本或证据位置 → 执行结果 → 失败证据）**及脱敏 BUG 清单；环境阻塞时也必须输出真实阻塞报告。严格区分已执行通过率、适用用例执行覆盖率与清单项覆盖率，不得将未执行或阻塞计为通过。
+在 `automation/reports/<run-id>/` 生成 Playwright 原始 HTML/JSON（可用时）、`mcp-ui-audit.md` 页面实时操作审计、汇总与核销明细及脱敏证据，并基于 [assets/REPORT-TEMPLATE.html](assets/REPORT-TEMPLATE.html) **直接在业务项目根目录生成 `evaluation-report.html` 评测报告**（包含：**指标总览、核心流程、缺陷闭环、模块明细、上线准备**五大板块）。完整关联三层覆盖矩阵（清单项 → 用例 ID → 执行结果）、**单条用例执行核销明细（用例 ID → 来源（AI/用户） → 执行方式（MCP 实时操作 / Playwright 浏览器 E2E / Playwright API） → 脚本或证据位置 → 执行结果 → 失败证据）**及脱敏 BUG 清单；**凡没有对应真实浏览器操作证据的 UI 用例必须标为“未执行”或“阻塞”，严禁标为“通过”**。
 
 ### 阶段七：AI 分析与可选自动修复
 

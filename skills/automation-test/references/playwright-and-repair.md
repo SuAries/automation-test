@@ -7,7 +7,7 @@
 - 在 `automation/` 内优先复用已有测试脚本及配置。首次需要时才创建 `package.json`、`playwright.config.ts`、`tests/`、`reports/`、`automation/.gitignore`；使用 `pnpm add -D @playwright/test typescript @types/node` 和 `pnpm exec playwright install` 安装依赖与浏览器，按项目需要创建 `pnpm-workspace.yaml` 隔离上级工作区，保留 `pnpm-lock.yaml`。
 - 只有必要时创建 `tsconfig.json`、配置读取模块、fixtures、页面对象或 API 封装；小项目可直接在 `tests/` 内组织。不得创建空目录或复制业务代码。安装后验证依赖、配置和测试发现；缺少工具、网络或权限时记录真实阻塞，不假装安装成功。
 - Playwright 配置统一从 `automation/` 读取根目录 `../TEST-CONFIG.md`（按模块位置解析，不依赖运行时工作目录）；支持独立 `BrowserContext`、`APIRequestContext`、Fixtures、稳定 Locator、自动重试断言、动态测试数据及回收、有限并发、报告与失败证据。
-- 严格以指定测试用例目录（默认 `automation/test-cases/`）中的全部适用用例（`TC-xxx` / `USER-TC-xxx`）为唯一基准分配执行引擎：前端交互、复杂表单、浮层弹窗、布局及诊断类用例优先标为 `MCP 实时操作`（MCP 不可用时降级 Playwright），API 契约/参数边界、鉴权越权矩阵、多角色 `BrowserContext` 联动及核心主流程回归标为 `Playwright 脚本`（在 `test.describe` 或测试标题中保留用例编号）。并在 `INDEX.md` 及用例文档中回填执行方式与映射路径。
+- 严格以指定测试用例目录（默认 `automation/test-cases/`）中的全部适用用例（`TC-xxx` / `USER-TC-xxx`）为唯一基准分配执行引擎：前端路由、菜单、弹窗浮层、表单校验、列表筛选/搜索/翻页/排序、详情全子 Tab 穿透、响应式与全页脏值检查标为 `MCP 实时操作`（MCP 不可用时降级 Playwright 浏览器）；核心业务流 E2E 页面操作（`e2e-*.spec.ts`，必须封装共享 `assertPageHealthy(page)` 检查零脏值/裂图/Console/Network 异常）、多角色 `BrowserContext` 页面联动及全部 API 契约/越权矩阵（`api-*.spec.ts`）标为 `Playwright 脚本`（在 `test.describe` 或测试标题中保留用例编号）。非纯 `API 测试` 模式下严禁只写 API 脚本而不写浏览器 E2E 脚本。
 - **执行映射门禁**：阶段四结束时，每一条适用用例都必须明确绑定 `MCP 实时操作` 或具体 `.spec.ts` 脚本位置；确实无法自动化的用例必须显式标为 `阻塞` 或 `待手工验证`，禁止静默跳过。
 - 按项目实际认证机制处理 Cookie、Token、CSRF、LocalStorage；角色状态隔离，禁止用共享管理员凭据替代普通角色测试。测试命令必须能脱离 AI 独立运行，配置错误应明确失败。
 
@@ -27,7 +27,7 @@
 
 ## 2. 阶段五：执行真实自动化测试
 
-- 先冒烟确认环境可用，再**100% 跑完两条测试链路**：（1）通过 Chrome DevTools MCP 对 `MCP 实时操作` 用例逐条进行真实页面点击、填表、状态校验及 Console/Network 诊断并留存截图与请求证据（MCP 不可用时降级由 Playwright 浏览器执行）；（2）实际运行 `pnpm exec playwright test` 执行全部 `.spec.ts`（API、权限矩阵、多角色联动与核心回归）。全程严格忠实于用例文档的前置条件、测试数据、执行步骤与预期断言（不得删减步骤、放宽断言或篡改用户用例预期）。**每个访问的页面及交互操作后必须执行零脏值与静默异常检查（零 `NaN`/`undefined`/`Invalid Date`/`[object Object]`、零裂图 `naturalWidth === 0`、零未捕获 `pageerror`/Console Error 及未预期 `4xx/5xx`），且关键 UI 写操作必须通过接口或列表/详情/只读数据库核对真实持久化结果与数值精度，严禁仅凭前端 Toast 提示判通过**。不同角色、账号及需隔离的应用端使用独立会话或 `BrowserContext`，API 使用对应真实认证；无权测试不得借用更高权限绕过。
+- 先冒烟确认环境可用，再**100% 跑完两条页面+接口链路**：（1）通过 Chrome DevTools MCP 对**每一个 `INV-UI` 页面**及 `MCP 实时操作` 用例逐页点击菜单、弹窗、表单校验、筛选/搜索/翻页/排序与详情全子 Tab，检查响应式与全页脏值/裂图/Console/Network 异常，并将逐页实操记录写入 `automation/reports/<run-id>/mcp-ui-audit.md`（MCP 不可用时降级由 Playwright 浏览器补全全部页面实操）；（2）实际运行 `pnpm exec playwright test` 执行全部 `e2e-*.spec.ts`（真实浏览器页面操作）与 `api-*.spec.ts`（API、权限矩阵与多角色联动）。全程严格忠实于用例文档的前置条件、测试数据、执行步骤与预期断言（不得删减步骤、放宽断言或篡改用户用例预期）。**每个访问的页面及交互操作后必须执行零脏值与静默异常检查（零 `NaN`/`undefined`/`Invalid Date`/`[object Object]`、零裂图 `naturalWidth === 0`、零未捕获 `pageerror`/Console Error 及未预期 `4xx/5xx`），且关键 UI 写操作必须通过接口或列表/详情/只读数据库核对真实持久化结果与数值精度，严禁仅凭前端 Toast 提示判通过**。不同角色、账号及需隔离的应用端使用独立会话或 `BrowserContext`，API 使用对应真实认证；无权测试不得借用更高权限绕过。
 - 跨端/跨角色业务在一个逻辑测试流程中使用同一业务实体 ID：创建或触发 → API 验证 → 其他角色/端查询并处理 → API 状态及权限验证 → 原角色查看最终结果 → 必要的持久化校验 → 安全清理。不可拆成彼此无关联的页面测试冒充联动。
 - 使用可复现且带唯一运行标识的专用测试数据，**MCP 实时操作与 Playwright 脚本各自使用带引擎前缀的唯一标识（如 `MCP-<runId>` / `PW-<runId>`）避免双引擎并发或交叉执行时互相覆盖**；清理仅限本次创建且可确认归属的数据，失败也尝试清理并报告残留。直接数据库校验默认只读，禁止重置或删除共享数据。
 - 真实业务验收禁止用 Mock 替代；隔离的故障注入或模拟测试可补充，但必须区分于真实验证。使用有界等待、条件断言和有限重试，不使用固定延时掩盖同步问题。保留首次失败证据及重试情况，重试通过不能抹掉不稳定性，不能因单个失败漏报其他可独立执行项。
