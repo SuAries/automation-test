@@ -10,10 +10,10 @@ description: >-
 license: MIT
 compatibility: Requires an agent with filesystem and terminal access, Node.js and pnpm. Web tests require a Playwright-compatible browser. Chrome DevTools MCP is optional for additional browser diagnostics. Network access may be required to install dependencies.
 metadata:
-  version: '3.2.0'
+  version: '3.3.0'
 ---
 
-# 项目自动化测试技能 v3.2.0
+# 项目自动化测试技能 v3.3.0
 
 ## 0. 调用与最高约束
 
