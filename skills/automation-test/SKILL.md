@@ -54,6 +54,9 @@ metadata:
 
 执行阶段一与阶段三前，必须先阅读 [references/project-analysis-and-cases.md](references/project-analysis-and-cases.md)；执行阶段四至阶段七前，必须先阅读 [references/playwright-and-repair.md](references/playwright-and-repair.md)。
 
+- **连续自动推进（禁止中途停顿）**：`Gate 1`、`Gate 2`、`Gate 3` 均为 AI 内部自检门禁，满足后必须连续自动推进至阶段六（开启自动修复时至阶段七），严禁在生成清单或测试用例后擅自停下询问“是否继续”（除非配置了 `仅生成用例不执行：是`、缺少有效配置或遇到真实阻塞）。
+- **真实工具执行底线**：只要 `仅生成用例不执行` 为 `否` 且非纯 `API 测试`，阶段二必须实际调用 Chrome DevTools MCP（如 `list_pages` 探测，不可用时记录原因并降级 Playwright）进行浏览器探索，阶段四与阶段五必须实际搭建并运行 `pnpm exec playwright test` 完成真实测试，禁止仅停留在文档生成阶段。
+
 ### 阶段一：本地项目全量源码分析（强制前置 Gate 1）
 
 在启动服务前，按技术栈全量扫描业务项目本地源码（工程架构、前端路由/页面/菜单/表单/权限、后端路由/Controller/DTO/鉴权中间件/数据库模型/状态机/WS/SSE）与接口文档，生成或更新 `automation/analysis/project-inventory.md`。
@@ -104,3 +107,5 @@ metadata:
 ## 工程保留及验收
 
 按实际需要配置 `pnpm` 脚本（如 `test:all`、`test:api`、`test:e2e`、`test:regression`、`test:report`），至少提供可脱离 AI 独立运行的 `pnpm exec playwright test` 命令。最终交付应明确列出：`automation/analysis/project-inventory.md`、指定测试用例文件夹（如 `automation/test-cases/`）、`automation/tests/` 脚本、执行命令与 `automation/reports/<run-id>/` 报告路径、覆盖统计、剩余风险及数据清理结果。
+
+先完成配置检查与 Git 保护校验。配置有效后，必须连续自动执行全部适用阶段直至输出最终测试报告（仅在配置了“仅生成用例不执行：是”或遇到真实阻塞时提前终止）。
