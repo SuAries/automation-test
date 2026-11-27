@@ -147,6 +147,7 @@ flowchart TD
 ```
 your-project/
 ├── TEST-CONFIG.md
+├── evaluation-report.html           # 评测验收汇报报告（根目录直出，可导出 PDF）
 ├── automation/
 │   ├── analysis/
 │   │   └── project-inventory.md   # 本地项目全量分析清单
@@ -157,7 +158,7 @@ your-project/
 │   ├── pnpm-lock.yaml
 │   ├── playwright.config.ts
 │   ├── tests/                     # Playwright 自动化测试脚本
-│   └── reports/                   # 测试执行报告与证据
+│   └── reports/                   # 原始执行报告、核销明细与证据
 └── ...
 ```
 
@@ -169,10 +170,11 @@ your-project/
 
 ## 📊 测试报告
 
-测试完成后，在 automation/reports/ 中生成测试结果及执行证据。
+测试完成后，直接在项目根目录生成评测验收汇报（`evaluation-report.html`，支持浏览器直接展示与导出 PDF），并在 `automation/reports/<run-id>/` 中留存 Playwright 原始报告、单条核销明细及执行证据。
 
 报告包含：
 
+- **评测验收汇报五大板块**：指标总览、核心流程、缺陷闭环、模块明细（支持按域筛选）与上线准备清单
 - 测试结果及通过率（区分已执行通过率、用例覆盖率与清单项覆盖率）
 - 清单项 → 用例 ID → 脚本 → 执行结果的三层覆盖矩阵
 - 单条用例执行核销明细（用例 ID → 来源 → 执行方式（MCP 实时操作 / Playwright 脚本） → 脚本或证据位置 → 执行结果 → 失败证据）

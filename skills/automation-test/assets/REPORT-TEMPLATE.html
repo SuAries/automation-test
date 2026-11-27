@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>自动化测试评测报告</title>
+  <style>
+    :root {
+      --bg-app: #F8FAFC;
+      --bg-sidebar: #FFFFFF;
+      --bg-card: #FFFFFF;
+      --bg-muted: #F1F5F9;
+
+      --border: #E2E8F0;
+      --border-soft: #F1F5F9;
+
+      --ink-title: #0F172A;
+      --ink-body: #334155;
+      --ink-muted: #64748B;
+      --ink-faint: #94A3B8;
+
+      --brand: #0D9488;
+      --brand-dark: #0F766E;
+      --brand-soft: #F0FDFA;
+      --brand-border: #99F6E4;
+
+      --accent: #4F46E5;
+      --accent-soft: #EEF2FF;
+
+      --ok-bg: #ECFDF5;
+      --ok-fg: #059669;
+      --warn-bg: #FFFBEB;
+      --warn-fg: #D97706;
+      --err-bg: #FEF2F2;
+      --err-fg: #DC2626;
+      --neutral-bg: #F1F5F9;
+      --neutral-fg: #475569;
+
+      --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "SF Mono", "Consolas", monospace;
+      --sidebar-w: 248px;
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-app);
+      color: var(--ink-body);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* App Shell: Sidebar + Content */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      z-index: 20;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 8px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--brand) 0%, var(--accent) 100%);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-text strong {
+      display: block;
+      font-size: 14px;
+      color: var(--ink-title);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .side-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .side-nav a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      text-decoration: none;
+      color: var(--ink-muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .side-nav a:hover,
+    .side-nav a.is-active {
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+    }
+
+    .nav-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-muted);
+      color: var(--ink-muted);
+    }
+
+    .side-nav a.is-active .nav-count {
+      background: #CCFBF1;
+      color: var(--brand-dark);
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--brand);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-dark);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      min-width: 0;
+    }
+
+    .topbar-left h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink-title);
+      line-height: 1.3;
+    }
+
+    .topbar-left p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .content {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 32px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+
+    @media (max-width: 960px) {
+      .app-shell {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 20px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .side-nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .sidebar-foot {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
+      }
+      .topbar {
+        position: static;
+        padding: 16px 20px;
+      }
+      .content {
+        padding: 20px 20px 48px;
+      }
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .badge-err { background: var(--err-bg); color: var(--err-fg); }
+    .badge-brand { background: var(--brand-soft); color: var(--brand-dark); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); }
+    .badge-neutral { background: var(--neutral-bg); color: var(--neutral-fg); }
+
+    /* Summary Banner (Light, airy, no negative margin overlap) */
+    .summary-card {
+      background: linear-gradient(135deg, #FFFFFF 0%, #F0FDFA 100%);
+      border: 1px solid var(--brand-border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .summary-verdict {
+      margin: 0;
+      font-size: 15px;
+      color: var(--ink-title);
+      line-height: 1.65;
+    }
+
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(13, 148, 136, 0.16);
+    }
+
+    @media (max-width: 820px) {
+      .meta-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .meta-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .meta-cell {
+      min-width: 0;
+    }
+
+    .meta-cell span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+    }
+
+    .meta-cell strong {
+      display: block;
+      font-size: 13.5px;
+      color: var(--ink-title);
+      overflow-wrap: anywhere;
+    }
+
+    /* Section Header */
+    .sec {
+      scroll-margin-top: 84px;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .sec-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink-title);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sec-tag {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--brand-dark);
+      background: var(--brand-soft);
+      border: 1px solid var(--brand-border);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .sec-sub {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .kpi-card {
+      min-width: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .kpi-val {
+      font-size: clamp(22px, 2.2vw, 28px);
+      font-weight: 700;
+      color: var(--ink-title);
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+
+    .kpi-val.is-ok { color: var(--ok-fg); }
+    .kpi-val.is-warn { color: var(--warn-fg); }
+    .kpi-val.is-err { color: var(--err-fg); }
+
+    .kpi-desc {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: auto;
+    }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      min-width: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+
+    .panel-title {
+      margin: 0 0 4px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink-title);
+    }
+
+    .panel-sub {
+      margin: 0 0 16px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .ring-wrap {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .ring-svg-box {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      flex-shrink: 0;
+    }
+
+    .ring-center {
+      position: absolute;
+      inset: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .ring-center strong {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink-title);
+      line-height: 1.15;
+    }
+
+    .ring-center span {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .bar-list {
+      flex: 1 1 220px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(84px, 116px) 1fr auto;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .bar-name {
+      color: var(--ink-body);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bar-track {
+      height: 7px;
+      background: var(--bg-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--brand);
+    }
+
+    .bar-fill.c-accent { background: var(--accent); }
+    .bar-fill.c-warn { background: var(--warn-fg); }
+    .bar-fill.c-err { background: var(--err-fg); }
+
+    /* Empty State */
+    .empty-box {
+      background: var(--bg-card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 28px 20px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 13px;
+    }
+
+    /* Core Flows: 2-col clean timeline cards */
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 760px) {
+      .flow-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .flow-card {
+      min-width: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .flow-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .flow-head h3 {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-title);
+    }
+
+    .flow-steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .flow-node {
+      font-size: 12px;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 9px;
+      color: var(--ink-body);
+    }
+
+    .flow-arrow {
+      color: var(--ink-faint);
+      font-size: 12px;
+    }
+
+    .flow-note {
+      margin: auto 0 0;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* Defects */
+    .defect-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      background: var(--bg-card);
+      color: var(--ink-muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 12.5px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .chip[aria-pressed="true"] {
+      background: var(--brand);
+      color: #FFFFFF;
+      border-color: var(--brand);
+    }
+
+    .defect-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .defect-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .defect-item-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .defect-item h3 {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-title);
+    }
+
+    .defect-meta-text {
+      font-size: 13px;
+      color: var(--ink-body);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 8px;
+    }
+
+    /* Module Table */
+    .table-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--ink-title);
+      min-width: 220px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--brand);
+    }
+
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    table.mod-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 13px;
+    }
+
+    table.mod-table thead th {
+      background: var(--bg-app);
+      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.mod-table tbody td,
+    table.mod-table tbody th {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+    }
+
+    table.mod-table tbody tr:last-child td,
+    table.mod-table tbody tr:last-child th {
+      border-bottom: none;
+    }
+
+    table.mod-table tbody tr:hover {
+      background: var(--bg-app);
+    }
+
+    /* Checklist */
+    .check-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .check-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .check-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .check-card h3 {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-title);
+    }
+
+    .check-card p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .footer {
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .footer a {
+      color: var(--brand-dark);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media print {
+      .sidebar, .topbar, .defect-toolbar, .table-tools { display: none !important; }
+      body { background: #FFFFFF; }
+      .content { padding: 0; max-width: 100%; }
+      .summary-card, .kpi-card, .panel, .flow-card, .defect-item, .check-card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand-block">
+        <div class="brand-icon">AT</div>
+        <div class="brand-text">
+          <strong id="side-project">自动化测试报告</strong>
+          <span id="side-run">模板就绪</span>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="报告导航">
+        <a href="#sec-overview" class="is-active"><span>01 指标总览</span><span class="nav-count" id="cnt-overview">—</span></a>
+        <a href="#sec-flows"><span>02 核心流程</span><span class="nav-count" id="cnt-flows">0</span></a>
+        <a href="#sec-issues"><span>03 缺陷闭环</span><span class="nav-count" id="cnt-issues">0</span></a>
+        <a href="#sec-modules"><span>04 模块明细</span><span class="nav-count" id="cnt-modules">0</span></a>
+        <a href="#sec-golive"><span>05 上线准备</span><span class="nav-count" id="cnt-golive">0</span></a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button type="button" class="btn-primary" id="print-btn">打印 / 导出 PDF</button>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="page-title">自动化测试评测验收报告</h1>
+          <p id="page-subtitle">阶段六自动填充真实执行数据后生成到项目根目录</p>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-brand" id="status-pill">模板待填充</span>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="summary-card" aria-label="验收摘要">
+          <p class="summary-verdict" id="summary-verdict"></p>
+          <div class="meta-strip" id="meta-strip"></div>
+        </section>
+
+        <section class="sec" id="sec-overview">
+          <div class="sec-head">
+            <h2 class="sec-title"><span class="sec-tag">01</span><span>指标总览与覆盖分布</span></h2>
+            <p class="sec-sub">汇总真实执行基线，未执行与阻塞项不计入通过率</p>
+          </div>
+          <div class="kpi-grid" id="kpi-grid"></div>
+          <div class="charts-grid">
+            <article class="panel">
+              <h3 class="panel-title">用例覆盖与通过分布</h3>
+              <p class="panel-sub">按模块与执行引擎展示实际通过情况</p>
+              <div class="ring-wrap">
+                <div class="ring-svg-box">
+                  <svg viewBox="0 0 120 120" width="124" height="124" role="img" aria-label="通过率环形图">
+                    <circle cx="60" cy="60" r="46" fill="none" stroke="#E2E8F0" stroke-width="11"></circle>
+                    <circle id="ring-progress" cx="60" cy="60" r="46" fill="none" stroke="#0D9488" stroke-width="11"
+                            stroke-dasharray="289.027" stroke-dashoffset="289.027" stroke-linecap="round"
+                            transform="rotate(-90 60 60)"></circle>
+                  </svg>
+                  <div class="ring-center">
+                    <strong class="mono" id="ring-percent">—</strong>
+                    <span class="mono" id="ring-ratio">0 / 0</span>
+                  </div>
+                </div>
+                <div class="bar-list" id="coverage-bars"></div>
+              </div>
+            </article>
+            <article class="panel">
+              <h3 class="panel-title">缺陷成因与闭环状态</h3>
+              <p class="panel-sub">按问题类别与修复闭环情况统计</p>
+              <div class="bar-list" id="defect-bars"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="sec" id="sec-flows">
+          <div class="sec-head">
+            <h2 class="sec-title"><span class="sec-tag">02</span><span>核心业务测试流程</span></h2>
+            <p class="sec-sub">覆盖 Chrome DevTools MCP 实时页面操作与 Playwright 真实接口/跨角色联动</p>
+          </div>
+          <div id="flow-container"></div>
+        </section>
+
+        <section class="sec" id="sec-issues">
+          <div class="sec-head">
+            <h2 class="sec-title"><span class="sec-tag">03</span><span>缺陷闭环与问题台账</span></h2>
+            <p class="sec-sub">记录发现现象、源码定位与修复闭环状态</p>
+          </div>
+          <div class="defect-toolbar">
+            <div class="chips" id="defect-chips"></div>
+            <span class="sec-sub" id="defect-count"></span>
+          </div>
+          <div id="defect-container"></div>
+        </section>
+
+        <section class="sec" id="sec-modules">
+          <div class="sec-head">
+            <h2 class="sec-title"><span class="sec-tag">04</span><span>模块验收明细</span></h2>
+            <p class="sec-sub">支持按业务域筛选与关键词检索，明确 MCP / Playwright 执行方式</p>
+          </div>
+          <div class="table-tools">
+            <div class="chips" id="domain-chips"></div>
+            <input type="search" class="search-input" id="module-search" placeholder="搜索模块名称或编号..." aria-label="搜索模块" />
+          </div>
+          <div id="modules-container"></div>
+        </section>
+
+        <section class="sec" id="sec-golive">
+          <div class="sec-head">
+            <h2 class="sec-title"><span class="sec-tag">05</span><span>上线前准备与剩余风险</span></h2>
+            <p class="sec-sub">列出需真机、第三方实盘通道、权限或生产开关核验的事项</p>
+          </div>
+          <div id="golive-container"></div>
+        </section>
+
+        <footer class="footer">
+          <span id="footer-links"></span>
+          <span>支持浏览器直接预览或点击左侧「打印 / 导出 PDF」归档</span>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // 模板默认空态配置：阶段六生成报告时，AI 将此对象整体替换为本次真实执行数据
+    const REPORT_DATA = {
+      projectName: "待测项目（模板占位）",
+      runId: "pending",
+      statusText: "模板待填充",
+      statusType: "neutral",
+      subtitle: "本文件为评测报告空白模板，执行测试后将由阶段六自动填充真实数据并输出到项目根目录",
+      verdict: "当前为报告模板空态，尚无测试执行记录。在项目根目录完成配置并执行测试后，此处将展示真实通过率、双引擎执行情况与总体验收结论。",
+      meta: [
+        { label: "验收时间与轮次", value: "待执行" },
+        { label: "覆盖端与范围", value: "待识别" },
+        { label: "实测执行引擎", value: "Chrome DevTools MCP + Playwright" },
+        { label: "当前总体结论", value: "待测试完成后生成" }
+      ],
+      kpis: [
+        { label: "测试用例通过率", badge: "待执行", badgeType: "neutral", value: "—", valueClass: "", desc: "已执行适用用例通过率（未执行与阻塞不计入）" },
+        { label: "缺陷发现与闭环", badge: "待统计", badgeType: "neutral", value: "0 / 0", valueClass: "", desc: "测试检出缺陷数与已修复闭环数" },
+        { label: "双引擎与清单覆盖", badge: "待统计", badgeType: "neutral", value: "0%", valueClass: "", desc: "MCP 实时页面操作与 Playwright 脚本覆盖占比" },
+        { label: "发版准备度", badge: "待评估", badgeType: "neutral", value: "待评测", valueClass: "", desc: "结合阻塞项与上线前门禁综合评估" }
+      ],
+      passPercent: null,
+      passRatioText: "0 / 0",
+      coverageBars: [],
+      defectBars: [],
+      flows: [],
+      defects: [],
+      domains: [{ id: "ALL", label: "全部模块" }],
+      modules: [],
+      goLiveChecklist: [],
+      links: {
+        summaryMd: "./automation/reports/latest/summary.md",
+        playwrightHtml: "./automation/reports/latest/playwright-report/index.html"
+      }
+    };
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = text;
+      return node;
+    }
+
+    function emptyBox(message) {
+      return el("div", "empty-box", message);
+    }
+
+    function renderReport(data) {
+      document.title = data.projectName + " · 自动化测试评测报告";
+      document.getElementById("side-project").textContent = data.projectName;
+      document.getElementById("side-run").textContent = "Run: " + data.runId;
+      document.getElementById("page-title").textContent = data.projectName + " · 自动化测试评测报告";
+      document.getElementById("page-subtitle").textContent = data.subtitle;
+
+      const pill = document.getElementById("status-pill");
+      pill.className = "badge badge-" + (data.statusType || "neutral");
+      pill.textContent = data.statusText;
+
+      document.getElementById("summary-verdict").textContent = data.verdict;
+      document.getElementById("meta-strip").replaceChildren(...data.meta.map((m) => {
+        const cell = el("div", "meta-cell");
+        cell.append(el("span", "", m.label), el("strong", "", m.value));
+        return cell;
+      }));
+
+      document.getElementById("kpi-grid").replaceChildren(...data.kpis.map((k) => {
+        const card = el("article", "kpi-card");
+        const top = el("div", "kpi-top");
+        top.append(el("span", "kpi-label", k.label), el("span", "badge badge-" + (k.badgeType || "neutral"), k.badge));
+        card.append(top, el("div", "kpi-val mono " + (k.valueClass || ""), k.value), el("div", "kpi-desc", k.desc));
+        return card;
+      }));
+
+      const hasPct = typeof data.passPercent === "number" && !Number.isNaN(data.passPercent);
+      const pct = hasPct ? Math.max(0, Math.min(100, data.passPercent)) : 0;
+      const offset = 289.027 * (1 - pct / 100);
+      document.getElementById("ring-progress").setAttribute("stroke-dashoffset", offset.toFixed(3));
+      document.getElementById("ring-percent").textContent = hasPct ? pct + "%" : "—";
+      document.getElementById("ring-ratio").textContent = data.passRatioText;
+      document.getElementById("cnt-overview").textContent = hasPct ? pct + "%" : "—";
+
+      const covBox = document.getElementById("coverage-bars");
+      if (data.coverageBars.length) {
+        covBox.replaceChildren(...data.coverageBars.map((b) => {
+          const row = el("div", "bar-row");
+          const track = el("div", "bar-track");
+          const fill = el("div", "bar-fill " + (b.color || ""));
+          fill.style.width = Math.max(0, Math.min(100, b.percent)) + "%";
+          track.appendChild(fill);
+          row.append(el("span", "bar-name", b.label), track, el("span", "mono", b.val));
+          return row;
+        }));
+      } else {
+        covBox.replaceChildren(el("div", "sec-sub", "暂无覆盖分布数据，测试执行后自动填充。"));
+      }
+
+      const defBars = document.getElementById("defect-bars");
+      if (data.defectBars.length) {
+        defBars.replaceChildren(...data.defectBars.map((b) => {
+          const row = el("div", "bar-row");
+          const track = el("div", "bar-track");
+          const fill = el("div", "bar-fill " + (b.color || ""));
+          fill.style.width = Math.max(0, Math.min(100, b.percent)) + "%";
+          track.appendChild(fill);
+          row.append(el("span", "bar-name", b.label), track, el("span", "mono", b.val));
+          return row;
+        }));
+      } else {
+        defBars.replaceChildren(el("div", "sec-sub", "暂无缺陷统计数据，测试执行后自动填充。"));
+      }
+
+      // Flows
+      document.getElementById("cnt-flows").textContent = String(data.flows.length);
+      const flowContainer = document.getElementById("flow-container");
+      if (data.flows.length) {
+        const grid = el("div", "flow-grid");
+        grid.replaceChildren(...data.flows.map((f) => {
+          const card = el("article", "flow-card");
+          const head = el("div", "flow-head");
+          head.append(el("h3", "", f.title), el("span", "badge badge-" + (f.badgeType || "ok"), f.status));
+          const ul = el("ul", "flow-steps");
+          f.steps.forEach((step, idx) => {
+            ul.appendChild(el("li", "flow-node", step));
+            if (idx < f.steps.length - 1) ul.appendChild(el("li", "flow-arrow", "→"));
+          });
+          card.append(head, ul, el("p", "flow-note", f.note));
+          return card;
+        }));
+        flowContainer.replaceChildren(grid);
+      } else {
+        flowContainer.replaceChildren(emptyBox("暂无核心业务流程记录，执行测试后将按实际测试链路生成。"));
+      }
+
+      // Defects with filter
+      document.getElementById("cnt-issues").textContent = String(data.defects.length);
+      const defectFilters = [
+        { id: "ALL", label: "全部问题" },
+        { id: "OPEN", label: "未闭环/阻塞" },
+        { id: "CLOSED", label: "已闭环" }
+      ];
+      const dChips = document.getElementById("defect-chips");
+      dChips.replaceChildren(...defectFilters.map((f, i) => {
+        const btn = el("button", "chip", f.label);
+        btn.type = "button";
+        btn.setAttribute("data-dfilter", f.id);
+        btn.setAttribute("aria-pressed", String(i === 0));
+        return btn;
+      }));
+
+      function renderDefects(filterKey) {
+        const list = filterKey === "ALL" ? data.defects : data.defects.filter((d) => (filterKey === "CLOSED" ? d.closed : !d.closed));
+        document.getElementById("defect-count").textContent = "共 " + list.length + " 项";
+        const box = document.getElementById("defect-container");
+        if (!list.length) {
+          box.replaceChildren(emptyBox(data.defects.length ? "当前筛选条件下无问题记录。" : "暂无缺陷记录，测试执行后将在此展示检出问题与修复闭环状态。"));
+          return;
+        }
+        const wrap = el("div", "defect-list");
+        wrap.replaceChildren(...list.map((d) => {
+          const item = el("article", "defect-item");
+          const head = el("div", "defect-item-head");
+          const left = el("div", "");
+          left.style.display = "inline-flex";
+          left.style.gap = "8px";
+          left.style.alignItems = "center";
+          left.append(el("span", "badge badge-" + (d.severityType || "err"), d.severity), el("span", "mono", d.id), el("h3", "", d.title));
+          head.append(left, el("span", "badge badge-" + (d.statusType || "ok"), d.status));
+          const meta = el("div", "defect-meta-text");
+          meta.append(el("div", "", "现象与定位：" + d.symptom), el("div", "", "处理与闭环：" + d.resolution));
+          item.append(head, meta);
+          return item;
+        }));
+        box.replaceChildren(wrap);
+      }
+
+      renderDefects("ALL");
+      dChips.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-dfilter]");
+        if (!btn) return;
+        dChips.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        renderDefects(btn.getAttribute("data-dfilter"));
+      });
+
+      // Modules with domain filter + search
+      document.getElementById("cnt-modules").textContent = String(data.modules.length);
+      const mChips = document.getElementById("domain-chips");
+      mChips.replaceChildren(...data.domains.map((dom, i) => {
+        const btn = el("button", "chip", dom.label);
+        btn.type = "button";
+        btn.setAttribute("data-domain", dom.id);
+        btn.setAttribute("aria-pressed", String(i === 0));
+        return btn;
+      }));
+
+      let activeDomain = "ALL";
+      let searchKeyword = "";
+
+      function renderModules() {
+        const kw = searchKeyword.trim().toLowerCase();
+        const list = data.modules.filter((m) => {
+          const matchDomain = activeDomain === "ALL" || m.domain === activeDomain;
+          const matchKw = !kw || m.id.toLowerCase().includes(kw) || m.name.toLowerCase().includes(kw) || m.summary.toLowerCase().includes(kw);
+          return matchDomain && matchKw;
+        });
+        const box = document.getElementById("modules-container");
+        if (!list.length) {
+          box.replaceChildren(emptyBox(data.modules.length ? "没有匹配的模块。" : "暂无模块验收明细，执行测试后自动填充。"));
+          return;
+        }
+        const tableBox = el("div", "table-card");
+        const table = document.createElement("table");
+        table.className = "mod-table";
+        const thead = document.createElement("thead");
+        const htr = document.createElement("tr");
+        ["编号", "业务模块与归属", "核心验证流程与执行方式", "通过统计", "结论"].forEach((t) => htr.appendChild(el("th", "", t)));
+        thead.appendChild(htr);
+        const tbody = document.createElement("tbody");
+        list.forEach((m) => {
+          const tr = document.createElement("tr");
+          const th = el("th", "mono", m.id);
+          th.scope = "row";
+          const tdName = el("td", "");
+          tdName.append(el("strong", "", m.name), el("div", "sec-sub", m.domainLabel));
+          const tdSum = el("td", "", m.summary);
+          const tdPass = el("td", "mono", m.passedText);
+          const tdStat = el("td", "");
+          tdStat.appendChild(el("span", "badge badge-" + (m.badgeType || "ok"), m.statusText));
+          tr.append(th, tdName, tdSum, tdPass, tdStat);
+          tbody.appendChild(tr);
+        });
+        table.append(thead, tbody);
+        tableBox.appendChild(table);
+        box.replaceChildren(tableBox);
+      }
+
+      renderModules();
+      mChips.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-domain]");
+        if (!btn) return;
+        activeDomain = btn.getAttribute("data-domain");
+        mChips.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+        renderModules();
+      });
+      document.getElementById("module-search").addEventListener("input", (e) => {
+        searchKeyword = e.target.value || "";
+        renderModules();
+      });
+
+      // Go-Live Checklist
+      document.getElementById("cnt-golive").textContent = String(data.goLiveChecklist.length);
+      const goBox = document.getElementById("golive-container");
+      if (data.goLiveChecklist.length) {
+        const grid = el("div", "check-list");
+        grid.replaceChildren(...data.goLiveChecklist.map((c) => {
+          const card = el("article", "check-card");
+          const top = el("div", "check-head");
+          top.append(el("span", "mono sec-sub", c.step), el("span", "badge badge-" + (c.tagType || "warn"), c.tag));
+          card.append(top, el("h3", "", c.title), el("p", "", c.desc));
+          return card;
+        }));
+        goBox.replaceChildren(grid);
+      } else {
+        goBox.replaceChildren(emptyBox("暂无上线前待确认项，测试完成后将列出真机、实盘与剩余风险核验清单。"));
+      }
+
+      const footerLinks = document.getElementById("footer-links");
+      const a1 = el("a", "", "汇总与单条用例核销明细");
+      a1.href = data.links.summaryMd;
+      const a2 = el("a", "", "Playwright 原始报告");
+      a2.href = data.links.playwrightHtml;
+      footerLinks.append("关联文档：", a1, " · ", a2);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      renderReport(REPORT_DATA);
+      document.getElementById("print-btn").addEventListener("click", () => window.print());
+      const navLinks = Array.from(document.querySelectorAll(".side-nav a"));
+      navLinks.forEach((link) => {
+        link.addEventListener("click", () => {
+          navLinks.forEach((l) => l.classList.remove("is-active"));
+          link.classList.add("is-active");
+        });
+      });
+    });
+  </script>
+</body>
+</html>

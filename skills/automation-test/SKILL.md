@@ -69,26 +69,26 @@ metadata:
 
 ### 阶段三：Chrome DevTools MCP 实际探索
 
-纯 `API 测试` 跳过本阶段；其他 Web 模式必须优先探测并调用当前客户端的 Chrome DevTools MCP（如 `list_pages`、`navigate_page`、`take_snapshot`、`list_network_requests`）真实访问授权页面、操作表单与业务功能、采集实际 HTTP 请求/响应、控制台与网络错误及页面状态；仅在 MCP 工具缺失、连接失败或 Chrome 启动失败时记录原因并降级使用 Playwright 探索。将运行时新发现的动态路由、隐藏接口或差异回填更新到 `automation/analysis/project-inventory.md`。
+纯 `API 测试` 跳过本阶段；其他 Web 模式必须优先探测并调用当前客户端的 Chrome DevTools MCP（如 `list_pages`、`navigate_page`、`take_snapshot`、`list_network_requests`）真实访问授权页面、操作表单与业务功能、采集实际 HTTP 请求/响应、控制台与网络错误及页面状态（同步检查零 `NaN`/`undefined`/`Invalid Date`/`[object Object]`、零裂图 `naturalWidth === 0` 及静默 `4xx/5xx`/业务错误码）；仅在 MCP 工具缺失、连接失败或 Chrome 启动失败时记录原因并降级使用 Playwright 探索。将运行时新发现的动态路由、隐藏接口或差异回填更新到 `automation/analysis/project-inventory.md`。
 
 ### 阶段四：AI 自动生成测试用例与 Playwright 脚本
 
 本阶段先完成测试用例落盘，再按执行引擎分配并编写 Playwright 测试脚本：
 1. **测试用例落盘（指定目录 `automation/test-cases/`）**：按 `用例来源` 规则处理——`自动生成`（默认）基于 `project-inventory.md` 与探索证据生成全部结构化用例及 `INDEX.md`；`仅使用已有用例` 严禁覆盖/删除/重命名用户原文件（含对话粘贴落盘的 `user-provided-cases.md`），目录为空则阻塞提示，在 `INDEX.md` 生成只读映射索引（`USER-TC-xxx`）；`已有用例+AI补充` 保留用户原文件并追加 `ai-supplement-*.md`。完成 `INDEX.md` 覆盖核对后，若配置了 `仅生成用例不执行：是`，在此交付清单与用例目录后即结束。
-   - **用例展开底线（禁止抽样缩水）**：严禁只写少量主流程（Happy Path）敷衍交差。`自动生成`与`已有用例+AI补充`模式下，必须将 `project-inventory.md` 中**每一条适用清单项**按模块拆文件充分展开：每个页面/功能（`INV-UI`）至少覆盖正常交互、表单/边界校验、权限/未登录拦截与异常提示；每个接口（`INV-API`）至少覆盖正常路径、鉴权/越权、异常参数/边界值 3 类用例；每条业务流程（`FLOW`）必须覆盖完整状态流转、跨角色/跨端联动、数据一致性与重复提交/幂等，并兼顾兼容/性能/基础安全/Console & Network 异常。
+   - **用例展开底线（禁止抽样缩水）**：严禁只写少量主流程（Happy Path）敷衍交差。`自动生成`与`已有用例+AI补充`模式下，必须将 `project-inventory.md` 中**每一条适用清单项**按模块拆文件充分展开：每个页面/功能（`INV-UI`）至少覆盖正常交互、列表筛选/搜索/翻页、详情全子 Tab 穿透、表单/边界校验、权限/未登录拦截与异常提示；每个接口（`INV-API`）至少覆盖正常路径、鉴权/越权、异常参数/边界值 3 类用例；每条业务流程（`FLOW`）必须覆盖完整状态流转、终态锁与逆向回滚原子性、账号冻结/401 失效保护、跨角色/跨端联动、上传可读与异步导出轮询、数据一致性与重复提交/幂等，并兼顾零脏值/裂图/Console & Network 静默异常。
 2. **分配执行引擎并搭建 Playwright 脚本**：在 `automation/` 内按需创建或复用 `package.json`、`playwright.config.ts`、`tests/`、`reports/`，用 `pnpm` 安装依赖与浏览器。在 `INDEX.md` 为每条适用用例明确执行方式——**前端页面交互、复杂表单、浮层/弹窗、布局及诊断类用例优先标为 `MCP 实时操作`（不可用时降级 Playwright）**，**API 接口/契约/边界、鉴权越权矩阵、多角色 `BrowserContext` 联动及核心主流程回归标为 `Playwright 脚本`**（或双引擎同时覆盖）并编写对应 `.spec.ts`；确实无法自动化的用例显式标为“阻塞”或“待手工验证”，禁止静默跳过。详见 [references/playwright-and-repair.md](references/playwright-and-repair.md)。
 
 ### 阶段五：执行真实自动化测试（MCP 页面实时操作 + Playwright 脚本）
 
 先冒烟验证环境，再**100% 跑完指定用例目录中的全部适用用例**，必须同时覆盖两条真实执行链路：
-1. **Chrome DevTools MCP 页面实时操作测试**：按标记为 `MCP 实时操作` 的 UI 用例逐条通过 MCP 真实点击、输入、切换页面/角色、操作弹窗与状态流，实时核对 DOM 表现、Console 报错与 Network 请求/响应并留存截图与网络证据（MCP 不可用时降级由 Playwright 浏览器执行）。
+1. **Chrome DevTools MCP 页面实时操作测试**：按标记为 `MCP 实时操作` 的 UI 用例逐条通过 MCP 真实点击、输入、切换页面/角色、操作弹窗与状态流，实时核对 DOM 表现（零脏值/零裂图）、Console/pageerror 与 Network 请求/响应并留存截图与网络证据（MCP 不可用时降级由 Playwright 浏览器执行）。
 2. **Playwright 自动化脚本测试**：实际执行 `pnpm exec playwright test` 跑完所有 `.spec.ts`（API、权限矩阵、多端多角色联动及核心回归用例）。
 
-全程严格忠实于用例文档中的前置条件、测试数据、步骤和预期断言；禁止删减步骤、放宽断言或篡改用户用例预期。不同角色/账号使用独立会话或 `BrowserContext`，跨角色业务用同一业务实体 ID 串联，禁止用 Mock 替代真实验收，测试数据使用唯一运行标识并在结束后尝试清理。证据写入 `automation/reports/<run-id>/`。
+全程严格忠实于用例文档中的前置条件、测试数据、步骤和预期断言；禁止删减步骤、放宽断言或篡改用户用例预期。**所有 UI 写操作必须同步通过接口或列表/详情/只读数据库核对真实持久化结果与数值精度，严禁仅凭前端 Toast 提示判通过**。不同角色/账号使用独立会话或 `BrowserContext`，跨角色业务用同一业务实体 ID 串联，禁止用 Mock 替代真实验收；MCP 与 Playwright 测试数据分别使用带引擎前缀的唯一标识（如 `MCP-<runId>` / `PW-<runId>`）并在结束后尝试清理。证据写入 `automation/reports/<run-id>/`。
 
-### 阶段六：生成统一测试报告
+### 阶段六：生成统一测试报告与评测汇报
 
-在 `automation/reports/<run-id>/` 生成 HTML/JSON（可用时）与可读汇总报告、三层覆盖矩阵（清单项 → 用例 ID → 执行结果）、**单条用例执行核销明细（用例 ID → 来源（AI/用户） → 执行方式（MCP 实时操作 / Playwright 脚本） → 脚本或证据位置 → 执行结果 → 失败证据）**及脱敏 BUG 清单；环境阻塞时也必须输出真实阻塞报告。严格区分已执行通过率、适用用例执行覆盖率与清单项覆盖率，不得将未执行或阻塞计为通过。
+在 `automation/reports/<run-id>/` 生成 Playwright 原始 HTML/JSON（可用时）、汇总与核销明细及脱敏证据，并基于 [assets/REPORT-TEMPLATE.html](assets/REPORT-TEMPLATE.html) **直接在业务项目根目录生成面向评审交付的 `evaluation-report.html` 评测报告**（包含：**指标总览、核心流程、缺陷闭环、模块明细、上线准备**五大板块，同时在 `automation/reports/<run-id>/` 可留存历史备份），完整关联三层覆盖矩阵（清单项 → 用例 ID → 执行结果）、**单条用例执行核销明细（用例 ID → 来源（AI/用户） → 执行方式（MCP 实时操作 / Playwright 脚本） → 脚本或证据位置 → 执行结果 → 失败证据）**及脱敏 BUG 清单；环境阻塞时也必须输出真实阻塞报告。严格区分已执行通过率、适用用例执行覆盖率与清单项覆盖率，不得将未执行或阻塞计为通过。
 
 ### 阶段七：AI 分析与可选自动修复
 
@@ -105,6 +105,6 @@ metadata:
 
 ## 工程保留及验收
 
-按实际需要配置 `pnpm` 脚本（如 `test:all`、`test:api`、`test:e2e`、`test:regression`、`test:report`），至少提供可脱离 AI 独立运行的 `pnpm exec playwright test` 命令。最终交付应明确列出：`automation/analysis/project-inventory.md`、指定测试用例文件夹（如 `automation/test-cases/`）、`automation/tests/` 脚本、执行命令与 `automation/reports/<run-id>/` 报告路径、覆盖统计、剩余风险及数据清理结果。
+按实际需要配置 `pnpm` 脚本（如 `test:all`、`test:api`、`test:e2e`、`test:regression`、`test:report`），至少提供可脱离 AI 独立运行的 `pnpm exec playwright test` 命令。最终交付应明确列出：项目根目录 `evaluation-report.html` 评测报告、`automation/analysis/project-inventory.md`、指定测试用例文件夹（如 `automation/test-cases/`）、`automation/tests/` 脚本、执行命令与 `automation/reports/<run-id>/` 明细路径、覆盖统计、剩余风险及数据清理结果。
 
 先完成配置检查与 Git 保护校验。配置有效后，必须连续自动执行全部适用阶段直至输出最终测试报告（仅在配置了“仅生成用例不执行：是”或遇到真实阻塞时提前终止）。
