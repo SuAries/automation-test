@@ -1,14 +1,14 @@
 # Playwright 工程、报告与自动修复规范
 
-本参考文档定义**阶段四（Playwright 工程搭建与脚本化）**至**阶段七（可选自动修复）**的详细执行规范。
+本参考文档定义**阶段四（下）（Playwright 工程搭建与脚本化）**至**阶段七（AI 分析与可选自动修复）**的详细执行规范。
 
-## 1. 阶段四：建立或增量完善 Playwright 测试工程
+## 1. 阶段四（下）：建立或增量完善 Playwright 测试工程
 
 - 在 `automation/` 内优先复用已有测试脚本及配置。首次需要时才创建 `package.json`、`playwright.config.ts`、`tests/`、`reports/`、`automation/.gitignore`；使用 `pnpm add -D @playwright/test typescript @types/node` 和 `pnpm exec playwright install` 安装依赖与浏览器，按项目需要创建 `pnpm-workspace.yaml` 隔离上级工作区，保留 `pnpm-lock.yaml`。
 - 只有必要时创建 `tsconfig.json`、配置读取模块、fixtures、页面对象或 API 封装；小项目可直接在 `tests/` 内组织。不得创建空目录或复制业务代码。安装后验证依赖、配置和测试发现；缺少工具、网络或权限时记录真实阻塞，不假装安装成功。
 - Playwright 配置统一从 `automation/` 读取根目录 `../TEST-CONFIG.md`（按模块位置解析，不依赖运行时工作目录）；支持独立 `BrowserContext`、`APIRequestContext`、Fixtures、稳定 Locator、自动重试断言、动态测试数据及回收、有限并发、报告与失败证据。
-- 严格以阶段三指定测试用例目录（默认 `automation/test-cases/`）中的全部适用用例（`TC-xxx` / `USER-TC-xxx`）为唯一基准逐条实现 `.spec.ts`，在 `test.describe` 或测试标题中保留用例编号，并在 `INDEX.md` 及用例文档中回填脚本映射路径。保留已有用例并增量维护，禁止删除或放宽断言来掩盖问题。
-- **Gate 3（脚本映射门禁）**：阶段四结束时，每一条适用用例都必须绑定对应的 `.spec.ts` 测试位置；确实无法自动化的用例必须显式标为 `阻塞` 或 `待手工验证`，禁止静默跳过。
+- 严格以指定测试用例目录（默认 `automation/test-cases/`）中的全部适用用例（`TC-xxx` / `USER-TC-xxx`）为唯一基准逐条实现 `.spec.ts`，在 `test.describe` 或测试标题中保留用例编号，并在 `INDEX.md` 及用例文档中回填脚本映射路径。保留已有用例并增量维护，禁止删除或放宽断言来掩盖问题。
+- **脚本映射门禁**：阶段四结束时，每一条适用用例都必须绑定对应的 `.spec.ts` 测试位置；确实无法自动化的用例必须显式标为 `阻塞` 或 `待手工验证`，禁止静默跳过。
 - 按项目实际认证机制处理 Cookie、Token、CSRF、LocalStorage；角色状态隔离，禁止用共享管理员凭据替代普通角色测试。测试命令必须能脱离 AI 独立运行，配置错误应明确失败。
 
 ### 覆盖类别说明
