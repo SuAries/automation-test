@@ -6,7 +6,7 @@
 
 
 
-基于 AI + Chrome DevTools MCP + Playwright，实现项目全量分析、真实功能探索、自动化测试用例生成、E2E 与 API 混合测试、多端多角色业务联动、问题定位及可选自动修复。
+基于 AI 和 Playwright 实现项目全量分析、真实功能探索、用例生成、E2E 与 API 测试、多端多角色业务联动、问题定位及可选自动修复。接入 Chrome DevTools MCP 后，可获取更多浏览器诊断证据。
 
 不限制业务项目的开发语言、技术栈、应用端数量及角色数量。
 
@@ -15,7 +15,7 @@
 ## ✨ 核心功能
 
 - AI 全量项目分析
-- Chrome DevTools MCP 真实页面及接口探索
+- 浏览器页面及接口探索，支持 Chrome DevTools MCP 和 Playwright
 - Playwright E2E 自动化测试
 - API 接口自动化测试
 - 多端、多角色业务联动测试
@@ -44,88 +44,52 @@ pnpm dlx skills add SuAries/automation-test
 pnpm dlx skills add SuAries/automation-test -g
 ```
 
-### 2. 配置项目
+### 2. 首次调用技能
 
-下载配置模板：
+在 AI 编程工具中打开需要测试的项目，调用 `automation-test` 技能。
 
-[**TEST-CONFIG.md**](https://raw.githubusercontent.com/SuAries/automation-test/main/skills/automation-test/assets/TEST-CONFIG.md)
+| AI 工具 | 调用方式 |
+| ------- | -------- |
+| Codex   | `$automation-test` 或技能选择器 |
+| Cursor、Antigravity、Claude Code 等 | 选择已安装技能，或使用客户端提供的 `/automation-test` 入口 |
 
-将其保存到需要测试的项目根目录：
+也可以直接输入“使用 automation-test 技能测试当前项目”。
 
-```
-your-project/
-├── TEST-CONFIG.md
-├── src/
-└── ...
-```
+缺少 `TEST-CONFIG.md` 时，技能会把随附的空白模板复制到业务项目根目录，等待你填写后再执行测试。已有配置会直接进入校验。也支持手动保存 [TEST-CONFIG.md 模板](https://raw.githubusercontent.com/SuAries/automation-test/main/skills/automation-test/assets/TEST-CONFIG.md)。
 
-填写配置前，请在项目根目录的 `.gitignore` 中添加：
+### 3. 填写配置并运行
+
+在 Git 项目中，填写配置前确保文件已被忽略且未被跟踪。可以在业务项目根目录的 `.gitignore` 中添加这一行。
 
 ```
 /TEST-CONFIG.md
 ```
 
-确认配置文件未被 Git 跟踪后，再填写真实账号、密码等信息。
+填写测试访问地址、所需角色和账号，以及适用的测试范围。纯 API 项目可以只填写后端 API 地址。配置中的数据库、AI 服务、第三方服务和特殊业务规则可按需填写。
 
-配置内容包括：
-
-- 项目名称及访问地址
-- 角色登录账号及密码
-- 后端 API 地址
-- 测试范围
-- 测试浏览器
-- AI 自动修复开关
-- 数据库配置（可选）
-- AI 服务配置（可选）
-- 第三方服务配置（可选）
-- 特殊业务规则（可选）
-
-只需要维护这一个中文 Markdown 配置文件。
-
-无需 JSON、YAML、.env 或额外的配置工具。
-
-### 3. 开始测试
-
-在 AI 编程工具中打开需要测试的项目，调用 `automation-test` 技能。
-
-| AI 工具      | 调用方式                  |
-| ------------ | ------------------------- |
-| Codex        | `$automation-test`        |
-| Cursor       | `/automation-test`        |
-| Antigravity  | `/automation-test`        |
-| Claude Code  | `/automation-test`        |
-| 其他 AI 工具 | 选择 automation-test 技能 |
-
-快捷入口取决于客户端版本。如果无法通过快捷指令调用，可以直接输入：
-
-```
-使用 automation-test 技能测试当前项目。
-```
-
-AI 自动读取根目录下的 TEST-CONFIG.md，并按照配置执行测试。
-
-无需重复输入 Prompt，无需交互式配置。
+填写后再次调用同一技能。项目测试配置只需维护这一个 Markdown 文件。
 
 ## 🔄 自动化测试流程
 
-```
+```mermaid
 flowchart TD
-    A[读取项目配置] --> B[启动现有项目]
-    B --> C[AI 全量分析项目]
-    C --> D[Chrome DevTools MCP 功能探索]
-    D --> E[生成或更新 Playwright 测试工程]
-    E --> F[执行 E2E 与 API 自动化测试]
-    F --> G[生成统一测试报告]
-    G --> H{是否开启自动修复}
-    H -->|否| I[输出 BUG 清单及修复建议]
-    H -->|是| J[AI 自动修复]
-    J --> K[回归测试]
-    K --> L{是否满足验收标准}
-    L -->|是| M[最终测试报告]
-    L -->|否且未达到修复上限| J
-    L -->|达到上限或存在阻塞| N[输出剩余问题及报告]
-    I --> M
-    N --> M
+    A[调用技能] --> B{根目录有配置}
+    B -->|否| C[创建模板并等待填写]
+    B -->|是| D[校验配置并全量分析本地源码]
+    D --> E[生成 project-inventory.md]
+    E --> F[启动项目并运行时探索补全]
+    F --> G[生成结构化测试用例到指定文件夹]
+    G --> H{仅生成用例不执行?}
+    H -->|是| P[交付分析清单与测试用例]
+    H -->|否| I[搭建/更新 Playwright 工程并脚本化]
+    I --> J[执行适用测试并生成报告]
+    J --> K{是否开启自动修复}
+    K -->|否| L[输出问题和修复建议]
+    K -->|是| M[修复已确认缺陷并回归]
+    M --> N{还有可修复问题且未达上限}
+    N -->|是| M
+    N -->|否| O[输出最终报告]
+    L --> O
 ```
 
 ## 🧪 测试范围
@@ -152,14 +116,13 @@ flowchart TD
 
 ## ⚙️ 测试配置
 
-通过 TEST-CONFIG.md 选择测试范围。
+通过 `TEST-CONFIG.md` 选择测试范围、测试用例目录及执行模式（无论哪种测试范围，都会先完成对应源码分析与用例生成落盘）：
 
-| 测试范围 | 说明                         |
-| -------- | ---------------------------- |
-| 全量测试 | 完整七阶段自动化测试流程     |
-| 回归测试 | 复用已有测试用例进行回归测试 |
-| API 测试 | 专项接口自动化测试           |
-| E2E 测试 | 页面、功能及业务联动测试     |
+| 配置项 | 说明 |
+| ------ | ---- |
+| 测试范围 | `全量测试`（七阶段完整流程）、`回归测试`、`API 测试`、`E2E 测试` |
+| 测试用例目录 | 默认 `automation/test-cases`，可自定义为项目内其他相对目录 |
+| 仅生成用例不执行 | 默认 `否`；设为 `是` 时仅完成源码分析与用例生成落盘 |
 
 ### AI 自动修复
 
@@ -183,11 +146,16 @@ flowchart TD
 your-project/
 ├── TEST-CONFIG.md
 ├── automation/
+│   ├── analysis/
+│   │   └── project-inventory.md   # 本地项目全量分析清单
+│   ├── test-cases/                # 指定测试用例文件夹（可自定义）
+│   │   ├── INDEX.md               # 用例总览与覆盖核对门禁
+│   │   └── <module>.md            # 按模块拆分的结构化测试用例
 │   ├── package.json
 │   ├── pnpm-lock.yaml
 │   ├── playwright.config.ts
-│   ├── tests/
-│   └── reports/
+│   ├── tests/                     # Playwright 自动化测试脚本
+│   └── reports/                   # 测试执行报告与证据
 └── ...
 ```
 
@@ -205,6 +173,7 @@ your-project/
 
 - 测试结果及通过率
 - 功能及接口覆盖矩阵
+- 实际使用的探索工具、证据及未采集的诊断项
 - 角色权限测试结果
 - 多端多角色联动测试结果
 - BUG 清单及严重程度
@@ -244,19 +213,25 @@ pnpm exec playwright test --ui
 - Node.js（满足 Skills CLI 与 Playwright 的版本要求）
 - pnpm
 - Git（推荐）
-- Chrome DevTools MCP（完整 Web 功能探索需要）
+- Playwright 浏览器（Web 测试需要，按选定浏览器安装）
 
-Chrome DevTools MCP 安装及配置：
+## Chrome DevTools MCP
 
-https://github.com/ChromeDevTools/chrome-devtools-mcp
+Chrome DevTools MCP 是可选的 Web 探索能力。技能在需要探索网页时检查当前客户端能否调用 MCP。缺少工具、连接失败或 Chrome 启动失败时，使用 Playwright 继续执行可用的浏览器测试和 API 测试。报告会列出实际覆盖和未采集的 DevTools 诊断项。纯 API 测试可以直接运行。
 
-Playwright 依赖及浏览器由 AI 根据实际项目按需安装。
+需要 DevTools 诊断时，在当前 AI 客户端接入该 MCP。使用 Codex CLI 时可以执行以下命令。
+
+```bash
+codex mcp add chrome-devtools -- npx -y chrome-devtools-mcp@latest --isolated --no-usage-statistics --performance-crux=false
+```
+
+配置完成后，在已加载 MCP 的会话中再次调用 `automation-test`。命令使用临时 Chrome 配置，并关闭 MCP 使用统计和性能追踪 URL 的 CrUX 查询。其他客户端的接入方式及系统要求见 [官方客户端配置](https://github.com/ChromeDevTools/chrome-devtools-mcp/blob/main/docs/client-configurations.md)和 [Chrome DevTools MCP 说明](https://github.com/ChromeDevTools/chrome-devtools-mcp#requirements)。
 
 ## 🔒 安全说明
 
 - 仅测试本地环境或明确授权的独立测试环境。
 - 自动修复默认关闭。
-- 不擅自修改用户配置。
+- 配置模板仅在根目录缺少 `TEST-CONFIG.md` 时创建。已有配置只读校验。
 - 不上传测试账号、密码、Token、API Key 及敏感业务数据。
 - 不执行未经授权的生产环境操作。
 - 不擅自提交、推送或发布业务代码。
@@ -278,8 +253,8 @@ pnpm dlx skills update
 | ------------------- | ---------------------------- |
 | Agent Skills        | AI 技能分发与执行            |
 | AI Agent            | 项目分析、用例生成及可选修复 |
-| Chrome DevTools MCP | 真实页面探索及接口采集       |
-| Playwright          | 自动化测试执行               |
+| Chrome DevTools MCP | 可选的浏览器探索和诊断证据   |
+| Playwright          | 浏览器探索及 E2E、API 测试   |
 | TypeScript          | 独立测试工程开发             |
 | pnpm                | 测试依赖管理                 |
 | Markdown            | 用户配置及测试规范           |
